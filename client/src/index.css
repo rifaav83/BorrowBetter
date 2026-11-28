@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", sans-serif;
+  --font-display: "Manrope", sans-serif;
+  --breakpoint-md: 761px;
+}
+
+/* Extra-short desktop screens (mirrors the old 761px / 800px height block). */
+@custom-variant short (@media (min-width: 761px) and (max-height: 800px));
+
+/* Smaller desktop widths (761px - 1000px). */
+@custom-variant narrow (@media (min-width: 761px) and (max-width: 1000px));
+
+/* Very small phones (max-width: 380px). */
+@custom-variant tiny (@media (max-width: 380px));
+
+/* Photographic panel background: two layers, kept as one shorthand so the
+   computed background-size/position stay identical to the original CSS. */
+@utility auth-visual-bg {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(239, 236, 255, 0.88) 0%,
+      rgba(238, 234, 255, 0.75) 48%,
+      rgba(39, 35, 75, 0.2) 100%
+    ),
+    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1500&q=85")
+      center / cover no-repeat;
+}
+
+@layer base {
+  html {
+    font-family: "DM Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 145%;
+    letter-spacing: 0.18px;
+    color: #191a3c;
+    background: #fff;
+    color-scheme: light;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-optical-sizing: auto;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+  }
+
+  #root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100dvh;
+    text-align: left;
+  }
+
+  button,
+  input {
+    font: inherit;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :where(button, input, a):focus-visible {
+    outline: 3px solid #b8a5ff;
+    outline-offset: 3px;
+  }
+
+  @media (min-width: 761px) {
+    html,
+    body,
+    #root {
+      width: 100%;
+      min-height: 100%;
+    }
+
+    body {
+      overflow: hidden;
+    }
+  }
+}
