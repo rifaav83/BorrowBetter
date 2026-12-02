@@ -1,5 +1,5 @@
 
-const User = require("../models/User");
+const User = require("../models/User");      
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
@@ -337,10 +337,10 @@ const logoutUser = (req, res) => {
   });
 };
 
-// EXPORT CONTROLLERS
-module.exports = {
+// EXPORT CONTROLLERS   
+module.exports = {         
   registerUser,
   loginUser,
   googleAuth,
   logoutUser,
-};
+};    
