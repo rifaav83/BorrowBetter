@@ -1,5 +1,14 @@
 
 import { useEffect, useState } from "react";
+import L from "leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
+import "leaflet/dist/leaflet.css";
 
 // Format date as YYYY-MM-DD using local date values
 const formatDateKey = (date) => {
@@ -13,6 +22,45 @@ const formatDateKey = (date) => {
 // Today's date without time
 const today = new Date();
 today.setHours(0, 0, 0, 0);
+
+// Default map position (Kochi)
+const defaultMapPosition = [9.9312, 76.2673];
+
+// Fix Leaflet marker icons
+delete L.Icon.Default.prototype._getIconUrl;
+
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
+  iconUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
+  shadowUrl:
+    "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
+});
+
+// Handle clicks on the map
+function MapClickHandler({ onMapClick }) {
+  useMapEvents({
+    click(event) {
+      onMapClick(event.latlng.lat, event.latlng.lng);
+    },
+  });
+
+  return null;
+}
+
+// Update map position
+function MapCenterUpdater({ position }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (position) {
+      map.setView(position, 16);
+    }
+  }, [map, position]);
+
+  return null;
+}
 
 function BorrowerHome() {
   const [activePage, setActivePage] = useState("Browse Items");
@@ -30,6 +78,22 @@ function BorrowerHome() {
   );
   const [selectedDates, setSelectedDates] = useState([]);
   const [reservedDates, setReservedDates] = useState([]);
+
+  // Borrower saved location states
+  const [borrowerLocation, setBorrowerLocation] = useState("");
+  const [borrowerLatitude, setBorrowerLatitude] = useState(null);
+  const [borrowerLongitude, setBorrowerLongitude] = useState(null);
+  const [borrowerMapPosition, setBorrowerMapPosition] = useState(
+    defaultMapPosition
+  );
+
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [profileLocationLoading, setProfileLocationLoading] = useState(true);
+  const [locationSaving, setLocationSaving] = useState(false);
+  const [locationSavedMessage, setLocationSavedMessage] = useState("");
+
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState("");
 
   // Booking states
   const [bookingLoading, setBookingLoading] = useState(false);
@@ -63,6 +127,50 @@ function BorrowerHome() {
     };
 
     fetchItems();
+  }, []);
+
+  // Fetch borrower's saved default location
+  useEffect(() => {
+    const fetchBorrowerLocation = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/profile/me",
+          {
+            method: "GET",
+            credentials: "include",
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "Failed to load saved location.");
+        }
+
+        const user = data.user || data.profile || data;
+
+        if (
+          user.pickupLocation &&
+          user.pickupLatitude != null &&
+          user.pickupLongitude != null
+        ) {
+          setBorrowerLocation(user.pickupLocation);
+          setBorrowerLatitude(user.pickupLatitude);
+          setBorrowerLongitude(user.pickupLongitude);
+
+          setBorrowerMapPosition([
+            user.pickupLatitude,
+            user.pickupLongitude,
+          ]);
+        }
+      } catch (error) {
+        console.error("Error loading borrower location:", error);
+      } finally {
+        setProfileLocationLoading(false);
+      }
+    };
+
+    fetchBorrowerLocation();
   }, []);
 
   // Fetch reserved dates whenever the selected item changes
@@ -110,6 +218,168 @@ function BorrowerHome() {
       isActive = false;
     };
   }, [selectedItem?._id]);
+
+  // Get readable address from latitude and longitude
+  const getAddressFromCoordinates = async (latitude, longitude) => {
+    setBorrowerLatitude(latitude);
+    setBorrowerLongitude(longitude);
+    setBorrowerMapPosition([latitude, longitude]);
+    setLocationLoading(true);
+    setLocationError("");
+    setLocationSavedMessage("");
+    setBorrowerLocation("");
+
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to find the address.");
+      }
+
+      const data = await response.json();
+
+      setBorrowerLocation(
+        data.display_name ||
+          `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+      );
+    } catch (error) {
+      console.error("Reverse geocoding error:", error);
+
+      setBorrowerLocation(
+        `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`
+      );
+
+      setLocationError(
+        "Could not retrieve the address. You can edit the address manually."
+      );
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  // Select location by clicking on the map
+  const handleBorrowerMapClick = (latitude, longitude) => {
+    getAddressFromCoordinates(latitude, longitude);
+  };
+
+  // Use the borrower's current location
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError("Geolocation is not supported by your browser.");
+      return;
+    }
+
+    setLocationLoading(true);
+    setLocationError("");
+    setLocationSavedMessage("");
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        getAddressFromCoordinates(
+          position.coords.latitude,
+          position.coords.longitude
+        );
+      },
+      (error) => {
+        console.error("Geolocation error:", error);
+        setLocationLoading(false);
+
+        if (error.code === error.PERMISSION_DENIED) {
+          setLocationError(
+            "Location permission was denied. Please allow location access in your browser."
+          );
+        } else if (error.code === error.TIMEOUT) {
+          setLocationError("Getting your location timed out. Please try again.");
+        } else {
+          setLocationError("Unable to get your current location.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 10000,
+        maximumAge: 0,
+      }
+    );
+  };
+
+  // Open Add Location popup
+  const handleOpenLocationModal = () => {
+    setLocationError("");
+    setLocationSavedMessage("");
+    setShowLocationModal(true);
+  };
+
+  // Save borrower's default location
+  const handleSaveBorrowerLocation = async () => {
+    if (!borrowerLocation.trim()) {
+      setLocationError("Please select or enter your location.");
+      return;
+    }
+
+    if (
+      borrowerLatitude === null ||
+      borrowerLongitude === null ||
+      !Number.isFinite(Number(borrowerLatitude)) ||
+      !Number.isFinite(Number(borrowerLongitude))
+    ) {
+      setLocationError("Please select your location on the map first.");
+      return;
+    }
+
+    try {
+      setLocationSaving(true);
+      setLocationError("");
+      setLocationSavedMessage("");
+
+      const response = await fetch(
+        "http://localhost:5000/api/profile/location",
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            pickupLocation: borrowerLocation.trim(),
+            pickupLatitude: Number(borrowerLatitude),
+            pickupLongitude: Number(borrowerLongitude),
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save your location.");
+      }
+
+      const savedUser = data.user || data.profile || {};
+
+      setBorrowerLocation(
+        savedUser.pickupLocation || borrowerLocation.trim()
+      );
+
+      setBorrowerLatitude(
+        savedUser.pickupLatitude ?? Number(borrowerLatitude)
+      );
+
+      setBorrowerLongitude(
+        savedUser.pickupLongitude ?? Number(borrowerLongitude)
+      );
+
+      setLocationSavedMessage(
+        data.message || "Your location has been saved successfully."
+      );
+
+      setShowLocationModal(false);
+    } catch (error) {
+      setLocationError(error.message || "Unable to save your location.");
+    } finally {
+      setLocationSaving(false);
+    }
+  };
 
   // AI Smart Item Finder
   const handleAiSearch = async () => {
@@ -202,13 +472,14 @@ function BorrowerHome() {
     setAiError("");
   };
 
-  // Open the selected item's details and reset its calendar selection
+  // Open selected item's details and reset its selections
   const handleViewDetails = (item) => {
     setSelectedItem(item);
     setSelectedDates([]);
     setShowCalendar(false);
     setBookingMessage("");
     setBookingError("");
+
     setCurrentMonth(
       new Date(today.getFullYear(), today.getMonth(), 1)
     );
@@ -225,7 +496,7 @@ function BorrowerHome() {
     )}`;
   };
 
-  // Get blocked dates from the selected item
+  // Get blocked dates from selected item
   const blockedDates = Array.isArray(selectedItem?.blockedDates)
     ? selectedItem.blockedDates
     : [];
@@ -254,6 +525,22 @@ function BorrowerHome() {
 
     if (selectedDates.length === 0) {
       setBookingError("Please select at least one date.");
+      return;
+    }
+
+    if (profileLocationLoading) {
+      setBookingError("Please wait while your saved location is loading.");
+      return;
+    }
+
+    if (
+      !borrowerLocation.trim() ||
+      borrowerLatitude === null ||
+      borrowerLongitude === null
+    ) {
+      setBookingError(
+        "Please add your location using the Add Location button before requesting a booking."
+      );
       return;
     }
 
@@ -424,10 +711,20 @@ function BorrowerHome() {
 
           <div className="flex items-center gap-3">
 
-            <div className="hidden items-center gap-2 rounded-xl border border-[#e9e6f3] px-4 py-3 text-sm font-semibold text-[#6954d1] sm:flex">
+            <button
+              type="button"
+              onClick={handleOpenLocationModal}
+              className="flex max-w-[220px] items-center gap-2 rounded-xl border border-[#e9e6f3] px-4 py-3 text-sm font-semibold text-[#6954d1] transition hover:bg-[#f8f7fc]"
+            >
               <span>📍</span>
-              Pickup locations
-            </div>
+              <span className="truncate">
+                {profileLocationLoading
+                  ? "Loading Location..."
+                  : borrowerLocation
+                    ? "Edit Location"
+                    : "Add Location"}
+              </span>
+            </button>
 
             <button
               type="button"
@@ -450,6 +747,177 @@ function BorrowerHome() {
           </div>
 
         </header>
+
+        {/* Add / Edit Location Popup */}
+        {showLocationModal && (
+          <div className="fixed inset-0 z-[2000] flex items-center justify-center overflow-y-auto bg-black/50 p-4">
+
+            <div className="my-auto w-full max-w-2xl rounded-3xl bg-white p-5 shadow-2xl md:p-7">
+
+              <div className="mb-5 flex items-start justify-between gap-4">
+
+                <div>
+                  <h2 className="text-xl font-extrabold text-[#25213d] md:text-2xl">
+                    {borrowerLocation ? "Your Pickup Location" : "Add Your Location"}
+                  </h2>
+
+                  <p className="mt-2 text-sm leading-relaxed text-[#85829d]">
+                    Select your location on the map or use your current location.
+                    The lender will be able to see this location when you send a booking request.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLocationModal(false);
+                    setLocationError("");
+                  }}
+                  aria-label="Close location popup"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f3f0ff] text-lg font-bold text-[#6954d1] hover:bg-[#e9e3ff]"
+                >
+                  ×
+                </button>
+
+              </div>
+
+              <button
+                type="button"
+                onClick={handleUseCurrentLocation}
+                disabled={locationLoading}
+                className="mb-4 rounded-xl bg-[#6954d1] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#5843bb] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {locationLoading
+                  ? "Getting Location..."
+                  : "📍 Use Current Location"}
+              </button>
+
+              <div className="overflow-hidden rounded-2xl border border-[#e9e6f3]">
+                <MapContainer
+                  key={`${borrowerMapPosition[0]}-${borrowerMapPosition[1]}`}
+                  center={borrowerMapPosition}
+                  zoom={borrowerLocation ? 16 : 13}
+                  scrollWheelZoom={true}
+                  style={{
+                    height: "320px",
+                    width: "100%",
+                    zIndex: 0,
+                  }}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+
+                  <MapClickHandler
+                    onMapClick={handleBorrowerMapClick}
+                  />
+
+                  <MapCenterUpdater
+                    position={borrowerMapPosition}
+                  />
+
+                  {borrowerLatitude !== null &&
+                    borrowerLongitude !== null && (
+                      <Marker
+                        position={[
+                          borrowerLatitude,
+                          borrowerLongitude,
+                        ]}
+                      />
+                    )}
+                </MapContainer>
+              </div>
+
+              <p className="mt-2 text-xs text-[#85829d]">
+                Click anywhere on the map to choose your location.
+              </p>
+
+              {locationLoading && (
+                <p className="mt-3 text-sm font-semibold text-[#6954d1]">
+                  Finding your address...
+                </p>
+              )}
+
+              <div className="mt-5">
+
+                <label
+                  htmlFor="borrower-pickup-location"
+                  className="mb-2 block text-sm font-bold text-[#25213d]"
+                >
+                  Your Address
+                </label>
+
+                <textarea
+                  id="borrower-pickup-location"
+                  value={borrowerLocation}
+                  onChange={(e) => {
+                    setBorrowerLocation(e.target.value);
+                    setLocationError("");
+                    setLocationSavedMessage("");
+                  }}
+                  rows={3}
+                  placeholder="Select a location on the map to get your address, or edit the address here..."
+                  className="w-full resize-none rounded-xl border border-[#e9e6f3] bg-[#faf9ff] px-4 py-3 text-sm leading-relaxed text-[#25213d] outline-none transition focus:border-[#6954d1]"
+                />
+
+              </div>
+
+              {borrowerLatitude !== null &&
+                borrowerLongitude !== null && (
+                  <p className="mt-3 text-xs text-[#85829d]">
+                    Latitude: {Number(borrowerLatitude).toFixed(6)}
+                    {" | "}
+                    Longitude: {Number(borrowerLongitude).toFixed(6)}
+                  </p>
+                )}
+
+              {locationError && (
+                <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-600">
+                  {locationError}
+                </p>
+              )}
+
+              {locationSavedMessage && (
+                <p className="mt-3 rounded-xl bg-green-50 px-3 py-2 text-sm font-semibold text-green-700">
+                  {locationSavedMessage}
+                </p>
+              )}
+
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowLocationModal(false);
+                    setLocationError("");
+                  }}
+                  className="rounded-xl border border-[#e9e6f3] px-5 py-3 text-sm font-bold text-[#85829d] transition hover:bg-[#f8f7fc]"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveBorrowerLocation}
+                  disabled={
+                    locationSaving ||
+                    locationLoading ||
+                    !borrowerLocation.trim() ||
+                    borrowerLatitude === null ||
+                    borrowerLongitude === null
+                  }
+                  className="rounded-xl bg-[#6954d1] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#5843bb] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {locationSaving ? "Saving..." : "Save Location"}
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+        )}
 
         {/* Page Content */}
         <div className="px-5 py-8 md:px-8 md:py-10">
@@ -798,7 +1266,11 @@ function BorrowerHome() {
                       <button
                         type="button"
                         onClick={handleRequestBooking}
-                        disabled={bookingLoading || selectedDates.length === 0}
+                        disabled={
+                          bookingLoading ||
+                          selectedDates.length === 0 ||
+                          profileLocationLoading
+                        }
                         className="mt-5 w-full rounded-xl bg-[#6954d1] px-5 py-3.5 font-bold text-white transition hover:bg-[#5843bb] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {bookingLoading ? "Sending Request..." : "Request Booking"}

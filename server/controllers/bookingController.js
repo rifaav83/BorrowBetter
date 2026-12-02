@@ -69,6 +69,30 @@ const createBooking = async (req, res) => {
       });
     }
 
+    // Get borrower's saved location from their profile
+    const borrowerLocation = req.user.pickupLocation;
+    const borrowerLatitude = req.user.pickupLatitude;
+    const borrowerLongitude = req.user.pickupLongitude;
+
+    // Validate borrower's saved location
+    if (
+      typeof borrowerLocation !== "string" ||
+      !borrowerLocation.trim() ||
+      typeof borrowerLatitude !== "number" ||
+      !Number.isFinite(borrowerLatitude) ||
+      borrowerLatitude < -90 ||
+      borrowerLatitude > 90 ||
+      typeof borrowerLongitude !== "number" ||
+      !Number.isFinite(borrowerLongitude) ||
+      borrowerLongitude < -180 ||
+      borrowerLongitude > 180
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please add your location before requesting a booking",
+      });
+    }
+
     // Validate item ID
     if (!mongoose.Types.ObjectId.isValid(itemId)) {
       return res.status(400).json({
@@ -160,11 +184,17 @@ const createBooking = async (req, res) => {
     const pricePerDay = item.pricePerDay;
     const totalAmount = totalDays * pricePerDay;
 
+    // Save a snapshot of the borrower's current location
     const booking = await Booking.create({
       item: itemId,
       borrower: req.user._id,
       lender: item.lender,
       selectedDates: dates.sort(),
+
+      borrowerLocation: borrowerLocation.trim(),
+      borrowerLatitude,
+      borrowerLongitude,
+
       totalDays,
       pricePerDay,
       totalAmount,
@@ -419,6 +449,92 @@ const rejectBooking = async (req, res) => {
   }
 };
 
+// Mark a booking as completed after the item is returned (Lender)
+const completeBooking = async (req, res) => {
+  try {
+    if (!isLender(req)) {
+      return res.status(403).json({
+        success: false,
+        message: "Only lenders can complete bookings",
+      });
+    }
+
+    const { bookingId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID",
+      });
+    }
+
+    const booking = await Booking.findOne({
+      _id: bookingId,
+      lender: req.user._id,
+    });
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found.",
+      });
+    }
+
+    if (
+      booking.status !== "confirmed" ||
+      booking.paymentStatus !== "paid"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Only paid and confirmed bookings can be marked as completed.",
+      });
+    }
+
+    const completedBooking = await Booking.findOneAndUpdate(
+      {
+        _id: bookingId,
+        lender: req.user._id,
+        status: "confirmed",
+        paymentStatus: "paid",
+      },
+      {
+        $set: {
+          status: "completed",
+        },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    )
+      .populate("borrower", "name email")
+      .populate("item", "title images pricePerDay location");
+
+    if (!completedBooking) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This booking has already been processed or is no longer eligible for completion.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Booking marked as completed successfully. You can now review the borrower.",
+      booking: completedBooking,
+    });
+  } catch (error) {
+    console.error("Complete booking error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 // Get dates reserved by approved and confirmed bookings
 const getItemReservedDates = async (req, res) => {
   try {
@@ -461,5 +577,6 @@ module.exports = {
   getLenderBookingRequests,
   approveBooking,
   rejectBooking,
+  completeBooking,
   getItemReservedDates,
 };

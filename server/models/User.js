@@ -43,6 +43,23 @@ const userSchema = new mongoose.Schema(
       },
     },
 
+    // Borrower's saved default location
+    pickupLocation: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    pickupLatitude: {
+      type: Number,
+      default: null,
+    },
+
+    pickupLongitude: {
+      type: Number,
+      default: null,
+    },
+
     status: {
       type: String,
       enum: ["active", "blocked"],

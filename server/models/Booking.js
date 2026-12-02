@@ -25,6 +25,21 @@ const bookingSchema = new mongoose.Schema(
       type: [String],
       required: true,
     },
+        borrowerLocation: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    borrowerLatitude: {
+      type: Number,
+      default: null,
+    },
+
+    borrowerLongitude: {
+      type: Number,
+      default: null,
+    },
 
     totalDays: {
       type: Number,

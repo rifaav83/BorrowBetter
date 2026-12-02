@@ -8,6 +8,7 @@ const {
   approveBooking,
   rejectBooking,
   getItemReservedDates,
+  completeBooking,
 } = require("../controllers/bookingController");
 
 const authMiddleware = require("../middleware/authMiddleware");
@@ -30,5 +31,8 @@ router.patch("/:bookingId/approve", authMiddleware, approveBooking);
 
 // Reject a booking request (Lender)
 router.patch("/:bookingId/reject", authMiddleware, rejectBooking);
+
+// Mark a paid and confirmed booking as completed (Lender)
+router.patch("/:bookingId/complete", authMiddleware, completeBooking);
 
 module.exports = router;
