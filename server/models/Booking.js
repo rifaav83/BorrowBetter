@@ -23,7 +23,7 @@ const bookingSchema = new mongoose.Schema(
 
     selectedDates: {
       type: [String],
-      required: true,
+      required:true,
     },
         borrowerLocation: {
       type: String,
