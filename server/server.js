@@ -40,12 +40,12 @@ app.get("/", (req, res) => {
   res.send("BorrowBetter backend is running!");
 });
 
-app.get("/api/test", (req, res) => {
+app.get("/api/test", (req,res) => {
   res.json({
     success: true,
     message: "BorrowBetter API is working!",
   });
-});
+});        
 
 async function startServer() {
   try {
