@@ -8,7 +8,7 @@ const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 // REGISTER USER
 const registerUser = async (req,res) => {
   try {
-    const { name, email, password, roles } = req.body;
+    const { name, email, password, roles} = req.body;
 
     // 1. Check required fields
     if (
