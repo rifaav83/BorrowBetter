@@ -9,7 +9,7 @@ const messageSchema = new mongoose.Schema(
       required: true,
     },
 
-    sender: {
+    sender:{
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
       required: true,
