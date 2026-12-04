@@ -1,6 +1,6 @@
 const User = require("../models/User");
 
-const createTestUser = async (req, res) => {
+const createTestUser = async (req,res) => {
   try {
     const user = await User.create({
       name: "Test Lender",
