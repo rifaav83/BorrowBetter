@@ -7,7 +7,7 @@ const groq = new Groq({
 });
 
 // Test Groq connection
-const testGroq = async (req, res) => {
+const testGroq = async (req, res) =>{
   try {
     const response = await groq.chat.completions.create({
       model: "openai/gpt-oss-120b",
@@ -151,7 +151,7 @@ ${JSON.stringify(itemData)}
   }
 };
 
-module.exports = {
+module.exports = { 
   testGroq,
   smartItemFinder,
-};
+  };
