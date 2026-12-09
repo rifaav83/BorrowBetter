@@ -7,7 +7,7 @@ const Item = require("../models/Item");
 const isLender = (req) => req.user.roles.includes("lender");
 
 // Helper: Create an error with HTTP status
-const createError = (message, statusCode) => {
+const createError = (message, statusCode) =>{
   const error = new Error(message);
   error.statusCode = statusCode;
   return error;
@@ -572,7 +572,7 @@ const getItemReservedDates = async (req, res) => {
   }
 };
 
-module.exports = {
+module.exports =  {
   createBooking,
   getLenderBookingRequests,
   approveBooking,
