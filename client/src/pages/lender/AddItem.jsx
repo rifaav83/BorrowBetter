@@ -7,7 +7,7 @@ import {
   Marker,
   useMap,
   useMapEvents,
-} from "react-leaflet";
+}from "react-leaflet";
 
 import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
 import markerIcon from "leaflet/dist/images/marker-icon.png";
@@ -25,7 +25,7 @@ L.Icon.Default.mergeOptions({
 const defaultMapPosition = [9.9312, 76.2673];
 
 // Format a date as YYYY-MM-DD using local date values
-const formatDateKey = (date) => {
+const formatDateKey = (date) =>{
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
@@ -803,4 +803,5 @@ function AddItem() {
   );
 }
 
-export default AddItem;
+export default AddItem;              
+
