@@ -3,7 +3,6 @@ const menuItems = [
   { name: "My Items", icon: "▤" },
   { name: "Add an item", icon: "＋" },
   { name: "Booking requests", icon: "▣" },
-  { name: "Availability calendar", icon: "▦" },
   { name: "Messages", icon: "☎" },
   { name: "Delivery management", icon: "⇄" },
   { name: "Borrower reviews", icon: "☆" },
@@ -12,10 +11,10 @@ const menuItems = [
 
 function LenderSidebar({ activePage, setActivePage }) {
   return (
-    <aside className="flex min-h-screen w-72 shrink-0 flex-col border-r border-[#e9e7f2] bg-white">
+    <aside className="flex h-screen min-h-0 w-72 shrink-0 flex-col overflow-y-auto overscroll-contain border-r border-[#e9e7f2] bg-white">
 
       {/* BorrowBetter Logo */}
-      <div className="flex h-[126px] items-center gap-4 border-b border-[#e9e7f2] px-6">
+      <div className="flex h-[126px] shrink-0 items-center gap-4 border-b border-[#e9e7f2] px-6">
         <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-gradient-to-br from-[#9279ed] to-[#6552c9] text-2xl font-extrabold text-white">
           B
         </div>
@@ -26,7 +25,7 @@ function LenderSidebar({ activePage, setActivePage }) {
       </div>
 
       {/* Navigation */}
-      <nav className="px-2 py-8">
+      <nav className="flex-1 px-2 py-8">
         <p className="mb-5 px-4 text-[13px] font-extrabold tracking-[2px] text-[#aaa6bd]">
           LENDER WORKSPACE
         </p>

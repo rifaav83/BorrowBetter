@@ -20,6 +20,7 @@ const aiRoutes = require("./routes/aiRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const chatRoutes = require("./routes/chatRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 const server = http.createServer(app);
@@ -55,17 +56,18 @@ app.use("/api/ai", aiRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.get("/", (req, res) => {
   res.send("BorrowBetter backend is running!");
 });
 
-app.get("/api/test", (req,res) => {
+app.get("/api/test", (req, res) => {
   res.json({
     success: true,
     message: "BorrowBetter API is working!",
   });
-});        
+});
 
 // Authenticate Socket.IO connections
 io.use(async (socket, next) => {

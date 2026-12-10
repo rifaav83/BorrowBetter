@@ -4,21 +4,29 @@ const Conversation = require("../models/Conversation");
 const Message = require("../models/Message");
 const Item = require("../models/Item");
 
-// Check whether the logged-in user belongs to a conversation
-const isParticipant = (conversation, userId) => {
-  return (
-    conversation.borrower.toString() === userId.toString() ||
-    conversation.lender.toString() === userId.toString()
-  );
+// Check whether the logged-in user belongs to the correct side
+// of a conversation based on their currently active role.
+const isActiveRoleParticipant = (conversation, user) => {
+  const userId = user._id.toString();
+
+  if (user.activeRole === "borrower") {
+    return conversation.borrower.toString() === userId;
+  }
+
+  if (user.activeRole === "lender") {
+    return conversation.lender.toString() === userId;
+  }
+
+  return false;
 };
 
 // Create a new conversation or return an existing one
 const createOrGetConversation = async (req, res) => {
   try {
-    if (!req.user.roles.includes("borrower")) {
+    if (req.user.activeRole !== "borrower") {
       return res.status(403).json({
         success: false,
-        message: "Only borrowers can start a conversation",
+        message: "Switch to Borrower mode to start a conversation",
       });
     }
 
@@ -96,15 +104,27 @@ const createOrGetConversation = async (req, res) => {
   }
 };
 
-// Get all conversations of the logged-in user
+// Get conversations belonging only to the active role
 const getMyConversations = async (req, res) => {
   try {
-    const conversations = await Conversation.find({
-      $or: [
-        { borrower: req.user._id },
-        { lender: req.user._id },
-      ],
-    })
+    let filter = {};
+
+    if (req.user.activeRole === "borrower") {
+      filter = {
+        borrower: req.user._id,
+      };
+    } else if (req.user.activeRole === "lender") {
+      filter = {
+        lender: req.user._id,
+      };
+    } else {
+      return res.status(403).json({
+        success: false,
+        message: "This account cannot access conversations",
+      });
+    }
+
+    const conversations = await Conversation.find(filter)
       .populate("borrower", "name")
       .populate("lender", "name")
       .populate("item", "title images")
@@ -146,10 +166,10 @@ const getConversationMessages = async (req, res) => {
       });
     }
 
-    if (!isParticipant(conversation, req.user._id)) {
+    if (!isActiveRoleParticipant(conversation, req.user)) {
       return res.status(403).json({
         success: false,
-        message: "You are not allowed to access this conversation",
+        message: "You are not allowed to access this conversation in the current role",
       });
     }
 
@@ -210,10 +230,10 @@ const sendMessage = async (req, res) => {
       });
     }
 
-    if (!isParticipant(conversation, req.user._id)) {
+    if (!isActiveRoleParticipant(conversation, req.user)) {
       return res.status(403).json({
         success: false,
-        message: "You are not allowed to send messages here",
+        message: "You are not allowed to send messages in this conversation in the current role",
       });
     }
 

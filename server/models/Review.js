@@ -7,7 +7,17 @@ const reviewSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Booking",
       required: true,
-      unique: true,
+    },
+
+    // Who wrote the review and what is being reviewed
+    reviewType: {
+      type: String,
+      enum: [
+        "lenderToBorrower",
+        "borrowerToLender",
+        "borrowerToItem",
+      ],
+      required: true,
     },
 
     borrower: {
@@ -39,7 +49,14 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Find all reviews written about a particular borrower
+// Allow one review of each type per booking
+reviewSchema.index(
+  { booking: 1, reviewType: 1 },
+  { unique: true }
+);
+
+// Review lookup indexes
 reviewSchema.index({ borrower: 1, createdAt: -1 });
+reviewSchema.index({ lender: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Review", reviewSchema);

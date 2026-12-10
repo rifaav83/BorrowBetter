@@ -23,9 +23,10 @@ const bookingSchema = new mongoose.Schema(
 
     selectedDates: {
       type: [String],
-      required:true,
+      required: true,
     },
-        borrowerLocation: {
+
+    borrowerLocation: {
       type: String,
       trim: true,
       default: "",
@@ -84,6 +85,11 @@ const bookingSchema = new mongoose.Schema(
     paymentDeadline: {
       type: Date,
       default: null,
+    },
+
+    cashfreeOrderId: {
+      type: String,
+      default: "",
     },
   },
   { timestamps: true }

@@ -2,15 +2,29 @@
 const express = require("express");
 const router = express.Router();
 
-const { registerUser, loginUser, googleAuth, logoutUser,} = require("../controllers/authController");
+const authMiddleware = require("../middleware/authMiddleware");
 
-// Register a new user
+const {
+  registerUser,
+  loginUser,
+  googleAuth,
+  logoutUser,
+  changePassword,
+} = require("../controllers/authController");
+
+// Register
 router.post("/register", registerUser);
 
-// Log in an existing user
+// Login
 router.post("/login", loginUser);
+
+// Google login
 router.post("/google", googleAuth);
 
+// Logout
 router.post("/logout", logoutUser);
+
+// Change password (requires login)
+router.patch("/change-password", authMiddleware, changePassword);
 
 module.exports = router;

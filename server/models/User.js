@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
       type: [
         {
           type: String,
-          enum: ["borrower", "lender"],
+          enum: ["borrower", "lender", "admin"],
         },
       ],
       required: true,
@@ -41,6 +41,13 @@ const userSchema = new mongoose.Schema(
         },
         message: "At least one role must be selected.",
       },
+    },
+
+    // Currently selected dashboard
+    activeRole: {
+      type: String,
+      enum: ["borrower", "lender", "admin"],
+      default: "borrower",
     },
 
     // Borrower's saved default location
