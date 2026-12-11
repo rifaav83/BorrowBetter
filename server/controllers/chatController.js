@@ -36,7 +36,7 @@ const createOrGetConversation = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid item ID",
-      });
+      }):
     }
 
     const item = await Item.findById(itemId);
