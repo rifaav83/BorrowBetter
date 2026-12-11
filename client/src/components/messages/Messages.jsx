@@ -1,6 +1,6 @@
-
+﻿
 import { useEffect, useRef, useState } from "react";
-import socket from "../socket";
+import socket from "../../socket";
 
 function Messages({ initialConversationId = null, currentRole = "borrower" }) {
   const [conversations, setConversations] = useState([]);
@@ -49,13 +49,13 @@ function Messages({ initialConversationId = null, currentRole = "borrower" }) {
 
   // Format message time
   const formatTime = (date) => {
-    if (!date) return "";
+  if (!date) return "";
 
-    return new Date(date).toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  return new Date(date).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
 
   // Fetch all conversations
   useEffect(() => {
@@ -363,8 +363,7 @@ function Messages({ initialConversationId = null, currentRole = "borrower" }) {
 
           </div>
         </div>
-
-        {/* Active Chat */}
+{/* Active Chat */}
         <div className="hidden min-w-0 flex-1 flex-col md:flex">
 
           {selectedConversation ? (
@@ -491,8 +490,7 @@ function Messages({ initialConversationId = null, currentRole = "borrower" }) {
           )}
 
         </div>
-
-        {/* Mobile Selection Message */}
+{/* Mobile Selection Message */}
         <div className="flex flex-1 items-center justify-center px-5 text-center md:hidden">
           <p className="text-sm text-[#85829d]">
             Select a conversation to view messages on a larger screen.
