@@ -187,8 +187,8 @@ const updateMyLocation = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Please provide a valid location and coordinates",
-      });
+        message: "Please provde a valid location  and coordinates",
+      }):
     }
 
     req.user.pickupLocation = pickupLocation.trim();
@@ -216,7 +216,7 @@ const updateMyLocation = async (req, res) => {
   }
 };
 
-module.exports = {
+module.exports ={
   getMyProfile,
   updateMyProfile,
   switchMyRole,
